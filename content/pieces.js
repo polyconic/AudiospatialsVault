@@ -154,15 +154,6 @@ const PIECES = [
         note: '',
     },
     {
-        slug: 'dragonfly',
-        title: 'DRAGONFLY',
-        artist: 'Canary',
-        status: 'unreleased',
-        file: 'audio/dragonfly.m4a',
-        duration: 361.84,
-        note: '',
-    },
-    {
         slug: 'somos-igual',
         title: 'SOMOS IGUAL',
         artist: 'Canary',

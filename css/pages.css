@@ -13,7 +13,10 @@ body { padding: clamp(30px, 8vh, 90px) clamp(20px, 7vw, 110px) 110px; }
 @media (max-width: 620px) { body { padding-top: 62px; padding-bottom: 150px; } }
 .wrap { max-width: 1180px; margin: 0 auto; }
 
-h1 { font-size: clamp(40px, 11vw, 150px); line-height: 0.82; letter-spacing: -0.045em;
+/* page titles all share one size, set so the widest line on any page ("PRODUCTION &", 8.14em
+   at full spread) always fits the column (1180px, or the screen less body padding), with slack.
+   then no title rewraps while its letters spread on scroll (Gregor, 2026-11-08) */
+h1 { font-size: min(150px, calc(min(1180px, 100vw - 2 * clamp(20px, 7vw, 110px)) / 8.4)); line-height: 0.82; letter-spacing: -0.045em;
      font-weight: 700; text-transform: uppercase; overflow-wrap: anywhere; }
 h1 em { font-style: normal; color: var(--sig); margin-left: calc(0.045em + 2px); }
 /* artist names are long (wolfmanwoof) so they go a size down */
@@ -93,10 +96,19 @@ body.roster { padding-left: clamp(20px, 3.5vw, 56px); padding-right: clamp(20px,
 .reel { display: none; }
 @media (min-width: 1000px) {
     .home .wrap { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: clamp(32px, 4vw, 72px); }
+    /* the names run exactly the photo's height, top of LUCI to the foot of WOLFMANWOOF (Gregor,
+       2026-11-08). sized from the screen height, unless that would make them wider than 5.4vw;
+       then the photo shrinks to match instead. in Helvetica Neue bold at line-height 1.12 the
+       capitals start 0.208em below the top of their line and sit 0.181em above its bottom,
+       so n names measure n * 1.12 - 0.389 em from cap top to baseline. the build writes n,
+       the artist count, as --n on the list and on the photo */
+    .home .names, .reel { --fs: min(5.4vw, calc((100svh - clamp(80px, 9vh, 100px) - 28px) / (var(--n, 12) * 1.12 - 0.389))); }
+    .home .names { margin-top: calc(var(--fs) * -0.208); margin-bottom: calc(var(--fs) * -0.181); }
+    .home .names a { font-size: var(--fs); }
     .reel { display: block; position: sticky; top: clamp(80px, 9vh, 100px); align-self: start;
             justify-self: end; width: 100%; max-width: 760px;
             margin-right: calc(-0.5 * clamp(20px, 3.5vw, 56px)); /* half into the side margin, Gregor */
-            height: calc(100svh - clamp(80px, 9vh, 100px) - 28px); min-height: 360px;
+            height: calc(var(--fs) * (var(--n, 12) * 1.12 - 0.389));
             overflow: hidden; background: var(--rule); border-top-left-radius: min(10vw, 180px); }
     .reel a { position: absolute; inset: 0; opacity: 0; transition: opacity 1.6s ease; }
     .reel a.on { opacity: 1; z-index: 1; }
@@ -106,10 +118,13 @@ body.roster { padding-left: clamp(20px, 3.5vw, 56px); padding-right: clamp(20px,
     .reel img:not([src]) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .reel img, .reel a.on img { transform: none; transition: none; } }
-/* "out now" line top left of the front page, set from content/music.js. sits in the bar's
-   row on desktop, next to the icons on phones. red dot is the only color */
+/* "out now" line on the front page, set from content/music.js. on desktop it sits in the bar's row,
+   centered between the last link and the light/dark mark; --navend, where the links end, is set by a
+   line of script at the end of index.html. red dot is the only color */
 .news { position: fixed; z-index: 61; top: calc(18px + env(safe-area-inset-top, 0px));
-        left: clamp(20px, 3.5vw, 56px); max-width: calc(50vw - 250px - clamp(20px, 3.5vw, 56px));
+        left: calc((var(--navend, 520px) + 100% - max(15px, env(safe-area-inset-right, 0px)) - 62px) / 2);
+        translate: -50% 0;
+        max-width: min(360px, calc(100% - var(--navend, 520px) - max(15px, env(safe-area-inset-right, 0px)) - 62px - 80px));
         display: flex; align-items: center; gap: 10px; white-space: nowrap;
         font-family: var(--sans); font-size: 10px; line-height: 12px; letter-spacing: 0.18em;
         text-transform: uppercase; color: var(--fg); text-decoration: none; transition: color 0.2s; }
@@ -117,12 +132,14 @@ body.roster { padding-left: clamp(20px, 3.5vw, 56px); padding-right: clamp(20px,
 .news span { overflow: hidden; text-overflow: ellipsis; }
 .news span::before { content: "\00a0"; }
 @media (hover: hover) { .news:hover { color: var(--sig); } }
-/* not enough room beside the centered bar links, so just under the bar instead */
+/* not enough room in the bar's row, so just under the bar instead, on the right */
 @media (min-width: 761px) and (max-width: 1000px) {
-    .news { position: absolute; top: calc(62px + env(safe-area-inset-top, 0px)); max-width: none; }
+    .news { position: absolute; top: calc(62px + env(safe-area-inset-top, 0px)); translate: none;
+            left: auto; right: calc(max(15px, env(safe-area-inset-right, 0px)) + 4px); max-width: none; }
 }
 @media (max-width: 760px) {
     .news { position: absolute; top: calc(13px + env(safe-area-inset-top, 0px)); height: 28px;
+            translate: none; right: auto; left: clamp(20px, 3.5vw, 56px);
             max-width: calc(100% - 2 * clamp(20px, 3.5vw, 56px) - 112px); }
 }
 /* phones: the names spread top to bottom to fill the screen */
@@ -254,6 +271,8 @@ section:has(> .tiles.cube) > .label { text-align: center; }
 
 /* nav bar goes at the top here, copyright at the bottom of the page (.footcopy, from js/menu.js).
    base.css is shared with visuospatials which has the bar at the bottom */
+/* medium weight, a little bolder than the body (Gregor, 2026-11-07) */
+.exit, .news, .footcopy { font-weight: 500; }
 .exit { top: 0; bottom: auto; justify-content: center; text-align: center;
         padding: calc(18px + env(safe-area-inset-top, 0px)) 20px 18px;
         border-top: 0; border-bottom: 1px solid var(--rule); }
@@ -263,6 +282,11 @@ section:has(> .tiles.cube) > .label { text-align: center; }
     body { padding-top: clamp(80px, 9vh, 100px); padding-bottom: 50px; }
     /* line up with the bar links */
     .backmark, .homemark, .corner { top: 11px; }
+    /* links sit on the left, after the back and home marks (front page: in line with the names) */
+    .exit { justify-content: flex-start; text-align: left;
+            padding-left: calc(max(15px, env(safe-area-inset-left, 0px)) + 66px + 22px);
+            padding-right: calc(max(15px, env(safe-area-inset-right, 0px)) + 62px + 22px); }
+    .home .exit { padding-left: clamp(20px, 3.5vw, 56px); }
 }
 .footcopy { display: block; max-width: 1180px; margin: clamp(70px, 13vh, 120px) auto 0;
             font-size: 10px; text-align: center; }
@@ -363,7 +387,34 @@ section:has(> .tiles.cube) > .label { text-align: center; }
     }
 }
 @keyframes title-open { to { letter-spacing: 0.03em; } }
-/* titles that already wrap (contact) stay still or they jump around */
+
+/* photos, release covers and videos rise into place as they scroll on screen (2026-11-10).
+   css only: anything already on screen at load is simply there. off for reduced motion */
+@supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .photos img, .photos .clip, .photos figure, .tiles > .tile, .player.video {
+            animation: rise linear both;
+            animation-timeline: view();
+            animation-range: entry 0% entry 90%;
+        }
+    }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(48px); } }
+
+/* artist covers: as the page scrolls, the photo (or clip) sinks a little slower than the page and
+   eases closer, over the first screen. scaled from its bottom edge so the top never shows a gap */
+@supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .cover .c1 > img, .cover .c1 video {
+            transform-origin: 50% 100%;
+            animation: drift linear both;
+            animation-timeline: scroll(root block);
+            animation-range: 0 100vh;
+        }
+    }
+}
+@keyframes drift { to { transform: translateY(8%) scale(1.1); } }
+/* a title that would rewrap mid-spread can opt out. none do now: they're sized to fit (top of file) */
 .wrap > h1.still { animation: none; }
 
 /* light mode (css/theme.css): the players and the sound buttons sit on photos and video, so they
